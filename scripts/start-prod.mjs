@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 
-const child = spawn(process.execPath, ['api/dist/index.js'], {
+const child = spawn(process.execPath, ['server/dist/index.js'], {
   stdio: 'inherit',
   env: {
     ...process.env,

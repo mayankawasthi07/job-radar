@@ -1,6 +1,8 @@
 node_modules/
 dist/
+public-dist/
 build/
+.vercel/
 .env
 .env.local
 .agents/

@@ -10,7 +10,8 @@ apps/job-portal/
 ├── apps/shell/            # Host MFE (:4000) — Vite Module Federation host, /api proxy, BYOK/Owner modal
 ├── apps/resume-studio/    # Remote MFE 1 (:4001) — PDF Resume Upload/Parser, Custom JD Checker & ATS Tweak Drawer
 ├── apps/job-feed/         # Remote MFE 2 (:4002) — Live Dual-Bucket Job Feed, Company Manager, New-Since-Last-Visit & CSV Export
-└── api/                   # Node.js + TypeScript API (:4003) — ATS connectors, Eligibility & ATS Scorer, Encrypted HttpOnly Cookie AI Proxy
+├── server/                # Node.js + TypeScript Express API (@job-portal/api, :4003)
+└── api/index.mjs          # Single Vercel Serverless Function entry wrapping server/dist/index.js
 ```
 
 ## Security Model for AI Keys (BYOK & Owner Mode)
@@ -46,16 +47,16 @@ npm run typecheck
 npm run build
 ```
 
-## Free Live Production Deployment (\$0/month on Render)
+## Free Live Production Deployment on Vercel (\$0/month — Recommended)
 
-This repo includes a `render.yaml` Blueprint that builds all 3 Micro Frontends (`shell`, `resume-studio`, `job-feed`) + the Express API into a **single free HTTPS Render Web Service** (same-origin `SameSite=Strict; Secure; HttpOnly` cookies, built-in rate limiting, zero database, \$0/month):
+Everything (Shell + both federated Micro Frontends + Express API) deploys as **one single Vercel Hobby project** via root [vercel.json](./vercel.json):
 
-1. Push this repository to GitHub (e.g. `mayankawasthi07/job-radar`).
-2. Go to [dashboard.render.com/blueprints](https://dashboard.render.com/blueprints) → **New Blueprint Instance** → connect the repo.
-3. Render automatically reads `render.yaml`, selects `plan: free`, auto-generates `COOKIE_ENCRYPTION_SECRET`, runs `npm install --include=dev && npm run build:prod`, and starts `npm run start:prod`.
-4. Leave `GEMINI_API_KEY` unset for guaranteed **\$0** (visitors bring their own AI keys via BYOK, and deterministic ATS scoring + tweaks work for free without any key).
+1. Open [vercel.com/new](https://vercel.com/new) and import `mayankawasthi07/job-radar`.
+2. Keep defaults (Vercel reads `vercel.json` automatically: `buildCommand: npm run build:prod`, `outputDirectory: public-dist`, `api/index.mjs` serverless function).
+3. Under **Environment Variables**, add:
+   - `COOKIE_ENCRYPTION_SECRET` = any random 32+ character string (used to encrypt visitors' BYOK API keys in `HttpOnly` cookies).
+   - *(Leave `GEMINI_API_KEY` unset for guaranteed **\$0** — deterministic ATS scoring & tweaks are free, and visitors bring their own AI keys via BYOK.)*
+4. Click **Deploy** — live in ~60 seconds with zero cold-start sleep delay!
 
-### Alternative: Independent Vercel MFEs
-Each remote MFE (`apps/resume-studio`, `apps/job-feed`) also includes a `vercel.json` with CORS headers for `/assets/remoteEntry.js`. Deploy `resume-studio` and `job-feed` first, then set on `apps/shell`:
-- `VITE_RESUME_STUDIO_URL=https://<resume-studio-domain>/assets/remoteEntry.js`
-- `VITE_JOB_FEED_URL=https://<job-feed-domain>/assets/remoteEntry.js`
+### Alternative: Single Free Render Blueprint
+If you prefer a persistent Node container (longer ATS cache), [render.yaml](./render.yaml) is also included for Render Free Blueprints.

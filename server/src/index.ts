@@ -39,9 +39,10 @@ const upload = multer({
 
 const app = express();
 const PORT = Number(process.env.PORT || 4003);
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const IS_PROD = process.env.NODE_ENV === 'production' || IS_VERCEL;
 const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:4000';
-const SERVE_STATIC = process.env.SERVE_STATIC === 'true' || IS_PROD;
+const SERVE_STATIC = !IS_VERCEL && (process.env.SERVE_STATIC === 'true' || IS_PROD);
 
 // Trust first reverse proxy (Render / Vercel / Cloudflare) so req.ip and Secure cookies work over HTTPS
 app.set('trust proxy', 1);
@@ -113,11 +114,15 @@ app.use(
       }
       const allowed = [
         ...CORS_ORIGIN.split(',').map((s) => s.trim()),
+        ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+        ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
+          ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
+          : []),
         'http://localhost:4000',
         'http://localhost:4001',
         'http://localhost:4002',
       ];
-      if (allowed.includes(origin) || allowed.includes('*')) {
+      if (allowed.includes(origin) || allowed.includes('*') || /\.vercel\.app$/i.test(origin)) {
         callback(null, true);
       } else {
         callback(null, false);
@@ -134,7 +139,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: '@job-portal/api',
-    mode: SERVE_STATIC ? 'single-origin-mfe' : 'api-only',
+    mode: IS_VERCEL ? 'vercel-serverless' : SERVE_STATIC ? 'single-origin-mfe' : 'api-only',
     timestamp: new Date().toISOString(),
   });
 });
@@ -643,6 +648,10 @@ if (SERVE_STATIC) {
   }
 }
 
-app.listen(PORT, () => {
-  console.log(`[@job-portal/api] listening on http://localhost:${PORT}`);
-});
+if (!IS_VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`[@job-portal/api] listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;

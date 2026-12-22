@@ -416,6 +416,9 @@ async function fetchApple(company: TargetCompany): Promise<RawJobPosting[]> {
   let fetchedDetails = 0;
   const enrichedDescriptions = new Map<string, string>();
 
+  const maxAppleDetails = process.env.VERCEL ? 5 : 15;
+  const appleDetailTimeout = process.env.VERCEL ? 4000 : 5000;
+
   for (const job of collected) {
     const pid = String(job.positionId || job.id || '');
     const title = job.postingTitle || '';
@@ -427,13 +430,13 @@ async function fetchApple(company: TargetCompany): Promise<RawJobPosting[]> {
       continue;
     }
 
-    if (fetchedDetails >= 15) continue;
+    if (fetchedDetails >= maxAppleDetails) continue;
     fetchedDetails += 1;
     try {
       await sleep(180);
       const detRes = await fetch(
         `https://jobs.apple.com/api/v1/jobDetails/${encodeURIComponent(pid)}`,
-        { headers, signal: AbortSignal.timeout(5000) }
+        { headers, signal: AbortSignal.timeout(appleDetailTimeout) }
       );
       if (detRes.ok) {
         const detJson = (await detRes.json()) as {
