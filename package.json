@@ -1,0 +1,33 @@
+{
+  "name": "job-portal-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "api"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build:shared": "npm --workspace=@job-portal/shared run build",
+    "build:remotes": "npm --workspace=@job-portal/resume-studio run build && npm --workspace=@job-portal/job-feed run build",
+    "build:shell": "npm --workspace=@job-portal/shell run build",
+    "build:api": "npm --workspace=@job-portal/api run build",
+    "build": "npm run build:shared && npm run build:remotes && npm run build:shell && npm run build:api",
+    "build:prod": "node scripts/build-prod.mjs",
+    "start:prod": "node scripts/start-prod.mjs",
+    "test": "npm run build:shared && npm --workspace=@job-portal/api run test",
+    "typecheck": "npm --workspace=@job-portal/shared run build && npm --workspace=@job-portal/api run typecheck && npm --workspace=@job-portal/resume-studio run typecheck && npm --workspace=@job-portal/job-feed run typecheck && npm --workspace=@job-portal/shell run typecheck",
+    "dev:api": "npm --workspace=@job-portal/api run dev",
+    "preview:resume": "npm --workspace=@job-portal/resume-studio run preview",
+    "preview:feed": "npm --workspace=@job-portal/job-feed run preview",
+    "dev:shell": "npm --workspace=@job-portal/shell run dev",
+    "start:mfe": "concurrently -n api,resume,feed,shell -c cyan,magenta,green,blue \"npm run dev:api\" \"npm run preview:resume\" \"npm run preview:feed\" \"npm run dev:shell\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

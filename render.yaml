@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: job-radar-portal
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build:prod
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_STATIC
+        value: "true"
+      - key: COOKIE_ENCRYPTION_SECRET
+        generateValue: true
+      - key: OWNER_DAILY_LIMIT
+        value: "30"
